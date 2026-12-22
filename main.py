@@ -1,39 +1,86 @@
-"""The strangest gift tag under the tree.
+#!/usr/bin/env python3
+"""Gift-tag entry: the dullest present, reframed as a hunt.
 
-Everyone knows Dad gets socks. The twist is the receipt hidden
-inside one of them, which reframes the dullest gift in Christmas
-as a treasure hunt, signed off by Santa's intern.
+Reasoning, in order:
+1. A gift tag has room for one short line, so every word must work.
+2. Socks for Dad is the most predictable present under any tree;
+   naming that predictability up front gets the recognition laugh.
+3. The twist needs to be physical and checkable, not just a claim:
+   a receipt hidden inside one sock turns opening the present into
+   searching it, which is exactly what a treasure hunt is.
+4. Signing as Santa's intern explains the handwriting, the
+   mischief, and why the tag knows where the receipt is.
+
+The script therefore assembles the tag from its four beats
+(recipient, gift, twist, signature), checks the assembled line
+against the competition gate (single line, 1..120 characters),
+and writes it to entry.txt in the output directory.
 """
 
 import os
 import sys
+from dataclasses import dataclass
 
-LIMIT = 120
+MAX_CHARS = 120
+OUTPUT_NAME = "entry.txt"
 
-LINE = (
-    "To Dad: socks again, but the receipt is hidden in one, so "
-    "technically this is a treasure hunt. Love, Santa's intern."
+
+@dataclass(frozen=True)
+class Tag:
+    recipient: str
+    gift: str
+    twist: str
+    signature: str
+
+    def render(self) -> str:
+        return (
+            f"To {self.recipient}: {self.gift}, but {self.twist}, "
+            f"so technically this is a treasure hunt. "
+            f"Love, {self.signature}."
+        )
+
+
+TAG = Tag(
+    recipient="Dad",
+    gift="socks again",
+    twist="the receipt is hidden in one",
+    signature="Santa's intern",
 )
 
 
-def validate(text):
-    if "\n" in text or "\r" in text:
-        raise ValueError("one line only")
-    if not 0 < len(text) <= LIMIT:
-        raise ValueError(f"length {len(text)} outside 1..{LIMIT}")
-    return text
+def check_gate(line: str) -> list[str]:
+    problems = []
+    if not line.strip():
+        problems.append("tag is empty")
+    if "\n" in line or "\r" in line:
+        problems.append("tag must be a single line")
+    if len(line) > MAX_CHARS:
+        problems.append(f"tag is {len(line)} chars, gate is {MAX_CHARS}")
+    if line != line.strip():
+        problems.append("tag has leading or trailing whitespace")
+    return problems
 
 
-def main():
-    line = validate(LINE)
-    folder = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+def output_dir() -> str:
+    chosen = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    return chosen or "/output"
+
+
+def main() -> int:
+    line = TAG.render()
+    problems = check_gate(line)
+    if problems:
+        for problem in problems:
+            print(f"gate check failed: {problem}", file=sys.stderr)
+        return 1
+    folder = output_dir()
     os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, "entry.txt")
-    with open(path, "w", encoding="utf-8") as handle:
+    path = os.path.join(folder, OUTPUT_NAME)
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(line + "\n")
-    print(f"wrote {len(line)} chars to {path}")
+    print(f"entry.txt: {len(line)}/{MAX_CHARS} chars -> {path}")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
