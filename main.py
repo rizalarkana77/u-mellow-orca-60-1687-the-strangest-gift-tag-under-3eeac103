@@ -21,7 +21,7 @@ import os
 import sys
 from dataclasses import dataclass
 
-MAX_CHARS = 120
+MAX_CHARS = 120  # competition gate: one line, at most 120 characters
 OUTPUT_NAME = "entry.txt"
 
 
